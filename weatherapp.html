@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather App</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(to bottom right, #4facfe, #00f2fe);
+      color: #fff;
+    }
+    .container {
+      text-align: center;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 20px;
+      border-radius: 10px;
+      width: 320px;
+    }
+    h1 {
+      margin-bottom: 15px;
+    }
+    input {
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      width: 70%;
+      margin-bottom: 10px;
+    }
+    button {
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      background: #ff9800;
+      color: #fff;
+      cursor: pointer;
+      margin: 5px;
+    }
+    .weather-info {
+      display: none;
+      background: rgba(255,255,255,0.1);
+      padding: 15px;
+      border-radius: 5px;
+    }
+    .error {
+      color: #ff4d4d;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Weather App</h1>
+    <input type="text" id="cityInput" placeholder="Enter city name">
+    <button onclick="getWeather()">Get Weather</button>
+    <button onclick="getLocationWeather()">Use My Location</button>
+    <div class="weather-info" id="weatherInfo">
+      <h2 id="cityName"></h2>
+      <p id="temperature"></p>
+      <p id="description"></p>
+    </div>
+    <p class="error" id="errorMsg"></p>
+  </div>
+
+  <script>
+    const apiKey = "YOUR_API_KEY"; // Replace with your OpenWeatherMap API key
+
+    async function getWeather() {
+      const city = document.getElementById("cityInput").value.trim();
+      if (!city) {
+        showError("Please enter a city name");
+        return;
+      }
+      try {
+        const geoRes = await fetch(`https://api.openweathermap.org/geo/1.0/direct?q=${city}&limit=1&appid=${apiKey}`);
+        const geoData = await geoRes.json();
+        if (!geoData.length) throw new Error("City not found");
+        const { lat, lon, name, country } = geoData[0];
+        fetchWeather(lat, lon, name, country);
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    function getLocationWeather() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(async (position) => {
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+          try {
+            const weatherRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`);
+            const data = await weatherRes.json();
+            const name = data.name;
+            const country = data.sys.country;
+            showWeather(data, name, country);
+          } catch (error) {
+            showError("Unable to fetch weather for your location");
+          }
+        }, () => {
+          showError("Location access denied");
+        });
+      } else {
+        showError("Geolocation is not supported by your browser");
+      }
+    }
+
+    async function fetchWeather(lat, lon, name, country) {
+      const weatherRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`);
+      const data = await weatherRes.json();
+      showWeather(data, name, country);
+    }
+
+    function showWeather(data, name, country) {
+      document.getElementById("cityName").textContent = `${name}, ${country}`;
+      document.getElementById("temperature").textContent = `Temperature: ${data.main.temp}°C`;
+      document.getElementById("description").textContent = `Weather: ${data.weather[0].description}`;
+      document.getElementById("weatherInfo").style.display = "block";
+      document.getElementById("errorMsg").textContent = "";
+    }
+
+    function showError(message) {
+      document.getElementById("errorMsg").textContent = message;
+      document.getElementById("weatherInfo").style.display = "none";
+    }
+  </script>
+</body>
+</html>
